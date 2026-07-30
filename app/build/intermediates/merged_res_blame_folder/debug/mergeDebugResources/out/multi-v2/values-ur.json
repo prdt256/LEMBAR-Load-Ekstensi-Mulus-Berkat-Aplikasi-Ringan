@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.lembar.app-mergeDebugResources-39:/values-ur/values-ur.xml",
+            "outputFile": "com.lembar.app-mergeDebugResources-40:/values-ur/values-ur.xml",
             "map": [
                 {
                     "source": "/home/prdt/.gradle/caches/9.2.1/transforms/400f7db7a8cf1fabafb04a8dbf57bee3/transformed/foundation-release/res/values-ur/values-ur.xml",

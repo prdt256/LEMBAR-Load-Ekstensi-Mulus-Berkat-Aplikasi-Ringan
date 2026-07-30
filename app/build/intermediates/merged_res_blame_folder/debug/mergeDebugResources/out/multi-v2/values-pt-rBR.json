@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.lembar.app-mergeDebugResources-39:/values-pt-rBR/values-pt-rBR.xml",
+            "outputFile": "com.lembar.app-mergeDebugResources-40:/values-pt-rBR/values-pt-rBR.xml",
             "map": [
                 {
                     "source": "/home/prdt/.gradle/caches/9.2.1/transforms/7150f46c5bb3d592068c06be3dbc6426/transformed/material3-release/res/values-pt-rBR/values-pt-rBR.xml",

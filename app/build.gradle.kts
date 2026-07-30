@@ -57,6 +57,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    // Extended icon set (required for additional icons)
+    implementation("androidx.compose.material:material-icons-extended")
+
 
     // JS Engine (QuickJS) - Jantung Ekstensi!
     implementation("app.cash.quickjs:quickjs-android:0.9.2")
