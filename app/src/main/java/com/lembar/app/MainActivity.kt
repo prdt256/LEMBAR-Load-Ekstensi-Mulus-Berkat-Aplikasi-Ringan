@@ -2,9 +2,8 @@ package com.lembar.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,10 +11,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.lembar.app.ui.browse.BrowseScreen
 import com.lembar.app.ui.detail.ComicDetailScreen
 import com.lembar.app.ui.library.LibraryScreen
+import com.lembar.app.ui.model.ComicItem
 import com.lembar.app.ui.reader.ComicReaderScreen
 import com.lembar.app.ui.settings.ExtensionRepoScreen
 import com.lembar.app.ui.settings.LanguageFilterScreen
@@ -61,44 +60,71 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppHost() {
-    var currentRoute by remember { mutableStateOf<NavRoute>(NavRoute.Library) }
+    // ── Back Stack ──────────────────────────────────────────────────────────
+    // Menggunakan mutableStateListOf agar Compose dapat melacak perubahan list
+    // dan melakukan recomposition saat navigasi push/pop terjadi.
+    val navStack = remember { mutableStateListOf<NavRoute>(NavRoute.Library) }
+    val currentRoute = navStack.lastOrNull() ?: NavRoute.Library
 
-    // If on a "full screen" sub-route (not a main tab), hide the bottom bar
-    val isFullScreen = currentRoute !is NavRoute.Library
-            && currentRoute !is NavRoute.Updates
-            && currentRoute !is NavRoute.Browse
+    // Helper: navigasi ke rute baru
+    fun navigateTo(route: NavRoute) {
+        when (route) {
+            // Untuk tab utama: clear stack dan set root baru
+            NavRoute.Library, NavRoute.Updates, NavRoute.Browse -> {
+                navStack.clear()
+                navStack.add(route)
+            }
+            // Untuk sub-screen: push ke atas stack
+            else -> navStack.add(route)
+        }
+    }
 
-    if (isFullScreen) {
-        // Sub-screens without bottom nav
+    // Helper: navigasi mundur
+    fun navigateBack() {
+        if (navStack.size > 1) navStack.removeLast()
+    }
+
+    // Intercept tombol back sistem — hanya aktif jika masih ada riwayat di atas root
+    BackHandler(enabled = navStack.size > 1) {
+        navigateBack()
+    }
+
+    // ── Routing ─────────────────────────────────────────────────────────────
+    val isMainTab = currentRoute is NavRoute.Library
+            || currentRoute is NavRoute.Updates
+            || currentRoute is NavRoute.Browse
+
+    if (!isMainTab) {
+        // Sub-screens tanpa bottom nav
         when (val route = currentRoute) {
-            is NavRoute.Settings -> SettingsScreen(onBack = { currentRoute = NavRoute.Library })
-            is NavRoute.ExtensionRepo -> ExtensionRepoScreen(onBack = { currentRoute = NavRoute.Browse })
-            is NavRoute.LanguageFilter -> LanguageFilterScreen(onBack = { currentRoute = NavRoute.Browse })
+            is NavRoute.Settings -> SettingsScreen(onBack = { navigateBack() })
+            is NavRoute.ExtensionRepo -> ExtensionRepoScreen(onBack = { navigateBack() })
+            is NavRoute.LanguageFilter -> LanguageFilterScreen(onBack = { navigateBack() })
             is NavRoute.ComicDetail -> ComicDetailScreen(
                 comicId = route.comicId,
-                onBack = { currentRoute = NavRoute.Library },
+                onBack = { navigateBack() },
                 onChapterClick = { _, chapter ->
-                    currentRoute = NavRoute.ComicReader(route.comicId, chapter.id)
+                    navigateTo(NavRoute.ComicReader(route.comicId, chapter.id))
                 }
             )
             is NavRoute.ComicReader -> ComicReaderScreen(
                 comicId = route.comicId,
                 chapterId = route.chapterId,
-                onBack = { currentRoute = NavRoute.ComicDetail(route.comicId) }
+                onBack = { navigateBack() }
             )
             is NavRoute.SourceDetails -> SourceDetailsScreen(
                 extensionId = route.extensionId,
-                onBack = { currentRoute = NavRoute.Browse },
-                onComicClick = { comic -> currentRoute = NavRoute.ComicDetail(comic.id) }
+                onBack = { navigateBack() },
+                onComicClick = { comic: ComicItem -> navigateTo(NavRoute.ComicDetail(comic.id)) }
             )
             else -> {}
         }
     } else {
-        // Main screens WITH bottom navigation bar
+        // Main screens DENGAN bottom navigation bar
         val selectedTabIndex = when (currentRoute) {
             NavRoute.Library -> 0
             NavRoute.Updates -> 1
-            NavRoute.Browse -> 2
+            NavRoute.Browse  -> 2
             else -> 0
         }
 
@@ -113,12 +139,12 @@ fun AppHost() {
                         NavigationBarItem(
                             selected = selectedTabIndex == index,
                             onClick = {
-                                currentRoute = when (index) {
+                                navigateTo(when (index) {
                                     0 -> NavRoute.Library
                                     1 -> NavRoute.Updates
                                     2 -> NavRoute.Browse
                                     else -> NavRoute.Library
-                                }
+                                })
                             },
                             label = { Text(label) },
                             icon = {
@@ -142,16 +168,18 @@ fun AppHost() {
             Surface(modifier = Modifier.padding(paddingValues), color = Color.Black) {
                 when (currentRoute) {
                     NavRoute.Library -> LibraryScreen(
-                        onComicClick = { comic -> currentRoute = NavRoute.ComicDetail(comic.id) },
-                        onSettingsClick = { currentRoute = NavRoute.Settings }
+                        onComicClick = { comic -> navigateTo(NavRoute.ComicDetail(comic.id)) },
+                        onSettingsClick = { navigateTo(NavRoute.Settings) }
                     )
                     NavRoute.Updates -> UpdatesScreen(
-                        onComicClick = { comicId -> currentRoute = NavRoute.ComicDetail(comicId) }
+                        onComicClick = { comicId -> navigateTo(NavRoute.ComicDetail(comicId)) },
+                        onChapterClick = { comicId, chapterId -> navigateTo(NavRoute.ComicReader(comicId, chapterId)) }
                     )
                     NavRoute.Browse -> BrowseScreen(
-                        onExtensionClick = { ext -> currentRoute = NavRoute.SourceDetails(ext.id) },
-                        onExtensionRepoClick = { currentRoute = NavRoute.ExtensionRepo },
-                        onLanguageFilterClick = { currentRoute = NavRoute.LanguageFilter }
+                        onExtensionClick = { ext -> navigateTo(NavRoute.SourceDetails(ext.id)) },
+                        onComicClick = { comic -> navigateTo(NavRoute.ComicDetail(comic.id)) },
+                        onExtensionRepoClick = { navigateTo(NavRoute.ExtensionRepo) },
+                        onLanguageFilterClick = { navigateTo(NavRoute.LanguageFilter) }
                     )
                     else -> {}
                 }
@@ -159,3 +187,4 @@ fun AppHost() {
         }
     }
 }
+

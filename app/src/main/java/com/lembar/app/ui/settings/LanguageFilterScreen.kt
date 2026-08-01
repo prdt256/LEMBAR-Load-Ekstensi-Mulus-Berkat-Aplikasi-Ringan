@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,18 +19,7 @@ data class LanguageOption(val code: String, val name: String, val flag: String)
 
 val languageOptions = listOf(
     LanguageOption("id", "Indonesia", "🇮🇩"),
-    LanguageOption("en", "English", "🇺🇸"),
-    LanguageOption("ja", "Japanese", "🇯🇵"),
-    LanguageOption("zh", "Chinese", "🇨🇳"),
-    LanguageOption("ko", "Korean", "🇰🇷"),
-    LanguageOption("es", "Spanish", "🇪🇸"),
-    LanguageOption("fr", "French", "🇫🇷"),
-    LanguageOption("de", "German", "🇩🇪"),
-    LanguageOption("pt", "Portuguese", "🇧🇷"),
-    LanguageOption("ru", "Russian", "🇷🇺"),
-    LanguageOption("ar", "Arabic", "🇸🇦"),
-    LanguageOption("th", "Thai", "🇹🇭"),
-    LanguageOption("vi", "Vietnamese", "🇻🇳")
+    LanguageOption("en", "English", "🇺🇸")
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,7 +33,7 @@ fun LanguageFilterScreen(onBack: () -> Unit) {
                 title = { Text("Filter Bahasa") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 },
                 actions = {

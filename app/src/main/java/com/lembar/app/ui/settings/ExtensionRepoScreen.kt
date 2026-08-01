@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,10 +20,7 @@ import androidx.compose.ui.unit.sp
 
 data class ExtensionRepo(val id: String, val name: String, val url: String)
 
-val dummyRepos = mutableListOf(
-    ExtensionRepo("1", "Mihon Extensions", "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json"),
-    ExtensionRepo("2", "Tachiyomi Indonesia", "https://raw.githubusercontent.com/null2264/tachiyomi-extensions/repo/index.min.json")
-)
+val dummyRepos = mutableListOf<ExtensionRepo>()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,7 +35,7 @@ fun ExtensionRepoScreen(onBack: () -> Unit) {
                 title = { Text("Repositori Ekstensi") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 }
             )

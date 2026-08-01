@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,25 @@ fun ComicDetailScreen(
     val chapters = remember(comicId) { generateDummyChapters(comic.totalChapters, comicId) }
     var isFavorite by remember { mutableStateOf(comic.isFavorite) }
     var isDescriptionExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    // Peta URL sumber berdasarkan nama ekstensi
+    val sourceUrl = remember(comic.sourceName) {
+        when (comic.sourceName) {
+            "Kiryuu"       -> "https://kiryuu.org"
+            "Komiku"       -> "https://komiku.id"
+            "Asura Scans"  -> "https://asuracomic.net"
+            "Flame Scans"  -> "https://flamescans.org"
+            "MangaPlus"    -> "https://mangaplus.shueisha.co.jp"
+            "MangaKakalot" -> "https://mangakakalot.com"
+            "LumosKomik"   -> "https://lumoskomik.xyz"
+            "MG Komik"     -> "https://mgkomik.com"
+            "Webtoon"      -> "https://www.webtoons.com"
+            "MangaDex"     -> "https://mangadex.org"
+            "EZManga"      -> "https://ezmanga.net"
+            else -> "https://www.google.com/search?q=${android.net.Uri.encode(comic.title + " " + comic.sourceName)}"
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -44,14 +65,20 @@ fun ComicDetailScreen(
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 },
                 actions = {
                     IconButton(onClick = { /* TODO: Share */ }) {
                         Icon(Icons.Default.Share, contentDescription = "Bagikan")
                     }
-                    IconButton(onClick = { /* TODO: Open web */ }) {
+                    IconButton(onClick = {
+                        val intent = android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(sourceUrl)
+                        )
+                        context.startActivity(intent)
+                    }) {
                         Icon(Icons.Default.OpenInBrowser, contentDescription = "Buka di Browser")
                     }
                 },
@@ -217,9 +244,6 @@ fun ComicDetailScreen(
                     IconButton(onClick = { /* TODO: Filter chapters */ }) {
                         Icon(Icons.Default.FilterList, null, tint = Color.Gray)
                     }
-                    IconButton(onClick = { /* TODO: Download all */ }) {
-                        Icon(Icons.Default.Download, null, tint = Color.Gray)
-                    }
                 }
             }
 
@@ -270,16 +294,6 @@ private fun ChapterRow(chapter: ChapterItem, onClick: () -> Unit) {
                 }
                 Text(chapter.uploadedAt, fontSize = 11.sp, color = Color.Gray)
             }
-        }
-        if (chapter.isDownloaded) {
-            Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        IconButton(onClick = { /* TODO: download chapter */ }, modifier = Modifier.size(36.dp)) {
-            Icon(
-                if (chapter.isDownloaded) Icons.Default.Delete else Icons.Default.FileDownload,
-                null, tint = Color.Gray, modifier = Modifier.size(18.dp)
-            )
         }
     }
     HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(horizontal = 16.dp))

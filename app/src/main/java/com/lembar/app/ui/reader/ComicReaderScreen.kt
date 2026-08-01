@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +38,24 @@ fun ComicReaderScreen(
     val comic = dummyComics.find { it.id == comicId } ?: dummyComics.first()
     val chapters = remember(comicId) { generateDummyChapters(comic.totalChapters, comicId) }
     val chapter = chapters.find { it.id == chapterId } ?: chapters.first()
+    val context = LocalContext.current
+
+    val sourceUrl = remember(comic.sourceName) {
+        when (comic.sourceName) {
+            "Kiryuu"       -> "https://kiryuu.org"
+            "Komiku"       -> "https://komiku.id"
+            "Asura Scans"  -> "https://asuracomic.net"
+            "Flame Scans"  -> "https://flamescans.org"
+            "MangaPlus"    -> "https://mangaplus.shueisha.co.jp"
+            "MangaKakalot" -> "https://mangakakalot.com"
+            "LumosKomik"   -> "https://lumoskomik.xyz"
+            "MG Komik"     -> "https://mgkomik.com"
+            "Webtoon"      -> "https://www.webtoons.com"
+            "MangaDex"     -> "https://mangadex.org"
+            "EZManga"      -> "https://ezmanga.net"
+            else -> "https://www.google.com/search?q=${android.net.Uri.encode(comic.title + " " + comic.sourceName)}"
+        }
+    }
 
     var isBarsVisible by remember { mutableStateOf(true) }
     val listState = rememberLazyListState()
@@ -67,7 +90,7 @@ fun ComicReaderScreen(
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(onClick = { /* TODO: prev chapter */ }) {
-                            Icon(Icons.Default.ArrowBack, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Chapter Sebelumnya", fontSize = 13.sp)
                         }
@@ -77,7 +100,7 @@ fun ComicReaderScreen(
                         ) {
                             Text("Chapter Berikutnya", fontSize = 13.sp)
                             Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Default.ArrowForward, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -100,10 +123,19 @@ fun ComicReaderScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        val intent = android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(sourceUrl)
+                        )
+                        context.startActivity(intent)
+                    }) {
+                        Icon(Icons.Default.OpenInBrowser, contentDescription = "Buka di Browser")
+                    }
                     IconButton(onClick = { /* TODO: bookmark */ }) {
                         Icon(Icons.Default.BookmarkBorder, null)
                     }
@@ -133,14 +165,14 @@ fun ComicReaderScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(onClick = { /* TODO: prev chapter */ }) {
-                        Icon(Icons.Default.NavigateBefore, null)
+                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, null)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(chapter.title, fontSize = 12.sp, color = Color.LightGray, maxLines = 1)
                         Text("${chapter.pageCount} halaman", fontSize = 10.sp, color = Color.Gray)
                     }
                     IconButton(onClick = { /* TODO: next chapter */ }) {
-                        Icon(Icons.Default.NavigateNext, null)
+                        Icon(Icons.AutoMirrored.Filled.NavigateNext, null)
                     }
                 }
             }

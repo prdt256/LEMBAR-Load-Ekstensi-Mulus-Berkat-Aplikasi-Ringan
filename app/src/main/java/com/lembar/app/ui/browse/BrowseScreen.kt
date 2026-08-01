@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
@@ -22,68 +23,65 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.lembar.app.ui.model.ComicItem
 import com.lembar.app.ui.model.ExtensionItem
+import com.lembar.app.ui.model.ExtensionManager
 import com.lembar.app.ui.model.ExtensionStatus
-import com.lembar.app.ui.model.dummyExtensions
+import com.lembar.app.ui.model.dummyComics
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowseScreen(
     onExtensionClick: (ExtensionItem) -> Unit = {},
+    onComicClick: (ComicItem) -> Unit = {},
     onExtensionRepoClick: () -> Unit = {},
     onLanguageFilterClick: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Ekstensi", "Migrasi")
-    var searchQuery by remember { mutableStateOf("") }
-    var isSearchActive by remember { mutableStateOf(false) }
+    val tabs = listOf("Web", "Pencarian Global")
 
-    Scaffold(
+    // ── Bottom Sheet State ────────────────────────────────────────────────────
+    val sheetState = rememberBottomSheetScaffoldState(
+        bottomSheetState = rememberStandardBottomSheetState(
+            initialValue = SheetValue.PartiallyExpanded,
+            skipHiddenState = true
+        )
+    )
+    val scope = rememberCoroutineScope()
+
+    BottomSheetScaffold(
+        scaffoldState = sheetState,
+        sheetPeekHeight = 80.dp,
+        sheetContainerColor = Color(0xFF1A1A1A),
+        sheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        sheetContent = {
+            ExtensionManagementSheet()
+        },
         topBar = {
             TopAppBar(
                 title = { Text("Jelajahi") },
                 actions = {
-                    IconButton(onClick = { isSearchActive = !isSearchActive }) {
-                        Icon(Icons.Default.Search, contentDescription = "Cari Sumber")
-                    }
                     IconButton(onClick = onLanguageFilterClick) {
                         Icon(Icons.Default.Language, contentDescription = "Filter Bahasa")
                     }
                     IconButton(onClick = onExtensionRepoClick) {
                         Icon(Icons.Default.Extension, contentDescription = "Pengaturan Repo")
                     }
-                }
-            )
-        }
-    ) { paddingValues ->
-        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-
-            // Search bar (visible when active)
-            if (isSearchActive) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Cari ekstensi...") },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, null)
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF4CAF50),
-                        cursorColor = Color(0xFF4CAF50)
-                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Black
                 )
-            }
-
+            )
+        },
+        containerColor = Color.Black
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            // ── Tab Row ────────────────────────────────────────────────────────
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = Color.Black,
@@ -99,68 +97,463 @@ fun BrowseScreen(
                     Tab(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        text = { Text(title, fontSize = 13.sp) }
+                        text = {
+                            Text(
+                                title,
+                                fontSize = 13.sp,
+                                color = if (selectedTab == index) Color(0xFF4CAF50) else Color.Gray
+                            )
+                        }
                     )
                 }
             }
 
             when (selectedTab) {
-                0 -> ExtensionListTab(
-                    extensions = dummyExtensions.filter {
-                        searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true)
-                    },
-                    onExtensionClick = onExtensionClick
+                0 -> WebTab(onExtensionClick = onExtensionClick)
+                1 -> GlobalSearchTab(onComicClick = onComicClick)
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 1: Web — Daftar sumber/website yang terpasang
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun WebTab(onExtensionClick: (ExtensionItem) -> Unit) {
+    val extensions = ExtensionManager.extensions
+    val installed = extensions.filter { it.status == ExtensionStatus.INSTALLED }
+
+    if (installed.isEmpty()) {
+        // Empty state — panduan swipe up
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    Icons.Default.TravelExplore,
+                    contentDescription = null,
+                    tint = Color(0xFF4CAF50).copy(alpha = 0.5f),
+                    modifier = Modifier.size(72.dp)
                 )
-                1 -> MigrationTab()
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "Belum ada sumber terpasang",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.KeyboardArrowUp, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "Geser panel bawah ke atas untuk memasang ekstensi",
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+                }
+            }
+        }
+    } else {
+        LazyColumn(
+            contentPadding = PaddingValues(vertical = 8.dp)
+        ) {
+            item {
+                Text(
+                    "SUMBER TERPASANG (${installed.size})",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Gray,
+                    letterSpacing = 1.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+            items(installed) { ext ->
+                WebSourceRow(ext = ext, onClick = { onExtensionClick(ext) })
             }
         }
     }
 }
 
 @Composable
-private fun ExtensionListTab(
-    extensions: List<ExtensionItem>,
-    onExtensionClick: (ExtensionItem) -> Unit
-) {
+private fun WebSourceRow(ext: ExtensionItem, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Icon website
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.size(48.dp),
+            color = Color(0xFF1C1C1C)
+        ) {
+            AsyncImage(
+                model = ext.iconUrl,
+                contentDescription = ext.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    ext.name,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (ext.isNsfw) {
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
+                        color = Color(0xFFE53935).copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(3.dp)
+                    ) {
+                        Text("18+", fontSize = 9.sp, color = Color(0xFFEF9A9A), modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "${ext.language} · ${ext.version}",
+                fontSize = 12.sp,
+                color = Color.Gray
+            )
+        }
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = Color.Gray,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+    HorizontalDivider(
+        color = Color.White.copy(alpha = 0.05f),
+        modifier = Modifier.padding(start = 78.dp)
+    )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 2: Pencarian Global — Cari komik dari semua sumber
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun GlobalSearchTab(onComicClick: (ComicItem) -> Unit) {
+    var searchQuery by remember { mutableStateOf("") }
+    val results = remember(searchQuery) {
+        if (searchQuery.isBlank()) emptyList()
+        else dummyComics.filter {
+            it.title.contains(searchQuery, ignoreCase = true) ||
+            it.author.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Search bar
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Cari judul komik di semua sumber...") },
+            leadingIcon = { Icon(Icons.Default.Search, null, tint = Color(0xFF4CAF50)) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Clear, null, tint = Color.Gray)
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF4CAF50),
+                unfocusedBorderColor = Color(0xFF333333),
+                cursorColor = Color(0xFF4CAF50),
+                focusedContainerColor = Color(0xFF111111),
+                unfocusedContainerColor = Color(0xFF111111)
+            )
+        )
+
+        when {
+            searchQuery.isBlank() -> {
+                // Prompt state
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ManageSearch,
+                            contentDescription = null,
+                            tint = Color(0xFF4CAF50).copy(alpha = 0.4f),
+                            modifier = Modifier.size(72.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text("Cari komik dari semua sumber", color = Color.Gray, fontSize = 14.sp)
+                        Text("Ketik judul atau nama pengarang", color = Color.Gray.copy(alpha = 0.6f), fontSize = 12.sp)
+                    }
+                }
+            }
+            results.isEmpty() -> {
+                // No results
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.SearchOff,
+                            contentDescription = null,
+                            tint = Color.Gray,
+                            modifier = Modifier.size(56.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text("Tidak ditemukan hasil untuk \"$searchQuery\"", color = Color.Gray, fontSize = 13.sp)
+                    }
+                }
+            }
+            else -> {
+                // Results header
+                Text(
+                    "${results.size} hasil untuk \"$searchQuery\"",
+                    fontSize = 11.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+                LazyColumn {
+                    items(results) { comic ->
+                        GlobalSearchResultRow(comic = comic, onClick = { onComicClick(comic) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlobalSearchResultRow(comic: ComicItem, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Cover
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.size(width = 52.dp, height = 72.dp),
+            color = Color(0xFF1C1C1C)
+        ) {
+            AsyncImage(
+                model = comic.coverUrl,
+                contentDescription = comic.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                comic.title,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            // Source badge
+            Surface(
+                color = Color(0xFF4CAF50).copy(alpha = 0.15f),
+                shape = RoundedCornerShape(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Language,
+                        contentDescription = null,
+                        tint = Color(0xFF4CAF50),
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        comic.sourceName,
+                        fontSize = 10.sp,
+                        color = Color(0xFF81C784),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${comic.author} · ${comic.status}",
+                fontSize = 11.sp,
+                color = Color.Gray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (comic.genres.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    comic.genres.take(3).joinToString(" · "),
+                    fontSize = 10.sp,
+                    color = Color.Gray.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+    HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bottom Sheet: Kelola Ekstensi (Swipe Up)
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun ExtensionManagementSheet() {
+    val extensions = ExtensionManager.extensions
     val installed = extensions.filter { it.status == ExtensionStatus.INSTALLED }
     val updateAvailable = extensions.filter { it.status == ExtensionStatus.UPDATE_AVAILABLE }
     val available = extensions.filter { it.status == ExtensionStatus.AVAILABLE }
 
-    LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
-        if (updateAvailable.isNotEmpty()) {
+    var customLink by remember { mutableStateOf("") }
+    var isAddingLink by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Extension, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "Kelola Ekstensi",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = Color.White
+            )
+        }
+
+        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = 32.dp)
+        ) {
+            // ── Custom Link Input ─────────────────────────────────────────────
             item {
-                ExtensionSectionHeader(
-                    title = "Ada Pembaruan",
-                    count = updateAvailable.size,
-                    actionText = "Perbarui Semua",
-                    onAction = { /* TODO */ }
-                )
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        "PASANG VIA LINK",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = customLink,
+                            onValueChange = { customLink = it },
+                            placeholder = { Text("https://mangapill.com", fontSize = 12.sp) },
+                            leadingIcon = { Icon(Icons.Default.Link, null, modifier = Modifier.size(18.dp)) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color(0xFF4CAF50),
+                                unfocusedBorderColor = Color(0xFF333333),
+                                cursorColor = Color(0xFF4CAF50),
+                                focusedContainerColor = Color(0xFF111111),
+                                unfocusedContainerColor = Color(0xFF111111)
+                            )
+                        )
+                        Button(
+                            onClick = {
+                                if (customLink.isNotBlank()) {
+                                    ExtensionManager.addFromLink(customLink)
+                                    customLink = ""
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                        ) {
+                            Text("Pasang", fontSize = 13.sp)
+                        }
+                    }
+                }
+                HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
             }
-            items(updateAvailable) { ext ->
-                ExtensionRow(ext = ext, onClick = { onExtensionClick(ext) })
-            }
-        }
 
-        if (installed.isNotEmpty()) {
-            item { ExtensionSectionHeader(title = "Terpasang", count = installed.size) }
-            items(installed) { ext ->
-                ExtensionRow(ext = ext, onClick = { onExtensionClick(ext) })
+            // ── Update Available ─────────────────────────────────────────────
+            if (updateAvailable.isNotEmpty()) {
+                item {
+                    SheetSectionHeader(
+                        title = "Ada Pembaruan",
+                        count = updateAvailable.size,
+                        actionText = "Perbarui Semua",
+                        onAction = { updateAvailable.forEach { ExtensionManager.update(it.id) } }
+                    )
+                }
+                items(updateAvailable, key = { it.id }) { ext ->
+                    SheetExtensionRow(
+                        ext = ext,
+                        actionLabel = "Update",
+                        actionColor = Color(0xFF4CAF50),
+                        onAction = { ExtensionManager.update(ext.id) }
+                    )
+                }
             }
-        }
 
-        if (available.isNotEmpty()) {
-            item { ExtensionSectionHeader(title = "Tersedia", count = available.size) }
-            items(available) { ext ->
-                ExtensionRow(ext = ext, onClick = { onExtensionClick(ext) })
+            // ── Installed ────────────────────────────────────────────────────
+            if (installed.isNotEmpty()) {
+                item { SheetSectionHeader(title = "Terpasang", count = installed.size) }
+                items(installed, key = { it.id }) { ext ->
+                    SheetExtensionRow(
+                        ext = ext,
+                        actionLabel = "Hapus",
+                        actionColor = Color(0xFFE57373),
+                        onAction = { ExtensionManager.uninstall(ext.id) }
+                    )
+                }
+            }
+
+            // ── Available ────────────────────────────────────────────────────
+            if (available.isNotEmpty()) {
+                item { SheetSectionHeader(title = "Tersedia", count = available.size) }
+                items(available, key = { it.id }) { ext ->
+                    SheetExtensionRow(
+                        ext = ext,
+                        actionLabel = "Pasang",
+                        actionColor = Color(0xFF4CAF50),
+                        onAction = { ExtensionManager.install(ext.id) }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ExtensionSectionHeader(
+private fun SheetSectionHeader(
     title: String,
-    count: Int = 0,
+    count: Int,
     actionText: String? = null,
     onAction: (() -> Unit)? = null
 ) {
@@ -172,13 +565,14 @@ private fun ExtensionSectionHeader(
     ) {
         Text(
             "$title ($count)",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
             color = Color.Gray,
+            letterSpacing = 0.5.sp,
             modifier = Modifier.weight(1f)
         )
         if (actionText != null && onAction != null) {
-            TextButton(onClick = onAction) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(0.dp)) {
                 Text(actionText, fontSize = 12.sp, color = Color(0xFF4CAF50))
             }
         }
@@ -186,22 +580,22 @@ private fun ExtensionSectionHeader(
 }
 
 @Composable
-private fun ExtensionRow(ext: ExtensionItem, onClick: () -> Unit) {
-    var isInstalled by remember { mutableStateOf(ext.status == ExtensionStatus.INSTALLED) }
-    var isLoading by remember { mutableStateOf(false) }
-
+private fun SheetExtensionRow(
+    ext: ExtensionItem,
+    actionLabel: String,
+    actionColor: Color,
+    onAction: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Extension Icon
         Surface(
             shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.size(42.dp),
-            color = Color.DarkGray
+            modifier = Modifier.size(40.dp),
+            color = Color(0xFF111111)
         ) {
             AsyncImage(
                 model = ext.iconUrl,
@@ -212,85 +606,29 @@ private fun ExtensionRow(ext: ExtensionItem, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    ext.name,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (ext.isNsfw) {
-                    Spacer(Modifier.width(4.dp))
-                    Surface(
-                        color = Color(0xFFE53935).copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(2.dp)
-                    ) {
-                        Text("18+", fontSize = 9.sp, color = Color(0xFFEF9A9A), modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
-                    }
-                }
-            }
-            Spacer(Modifier.height(2.dp))
+            Text(
+                ext.name,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 "${ext.language} · ${ext.version}",
                 fontSize = 11.sp,
                 color = Color.Gray
             )
         }
-
-        // Action button
-        when {
-            isLoading -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                    color = Color(0xFF4CAF50)
-                )
-            }
-            ext.status == ExtensionStatus.UPDATE_AVAILABLE -> {
-                OutlinedButton(
-                    onClick = { isLoading = true },
-                    border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(Color(0xFF4CAF50))),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    Text("Update", fontSize = 12.sp, color = Color(0xFF4CAF50))
-                }
-            }
-            isInstalled -> {
-                OutlinedButton(
-                    onClick = { /* TODO: open settings */ },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    Text("Pengaturan", fontSize = 12.sp)
-                }
-            }
-            else -> {
-                Button(
-                    onClick = { isLoading = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    Text("Pasang", fontSize = 12.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MigrationTab() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.SwapHoriz, null, tint = Color.Gray, modifier = Modifier.size(64.dp))
-            Spacer(Modifier.height(8.dp))
-            Text("Migrasi Sumber", color = Color.Gray, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Pindahkan komik dari sumber lama\nke sumber yang baru.",
-                color = Color.Gray.copy(alpha = 0.6f),
-                fontSize = 12.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
+        OutlinedButton(
+            onClick = onAction,
+            border = ButtonDefaults.outlinedButtonBorder.copy(
+                brush = androidx.compose.ui.graphics.SolidColor(actionColor)
+            ),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text(actionLabel, fontSize = 12.sp, color = actionColor)
         }
     }
 }

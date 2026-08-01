@@ -4,6 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -25,7 +28,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 title = { Text("Pengaturan") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 }
             )
@@ -59,7 +62,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         "incognito" -> Icons.Default.VisibilityOff
                         "clear_history" -> Icons.Default.Delete
                         "version" -> Icons.Default.Info
-                        "fork" -> Icons.Default.OpenInNew
+                        "fork" -> Icons.AutoMirrored.Filled.OpenInNew
                         "discord" -> Icons.Default.Forum
                         else -> Icons.Default.Settings
                     }
@@ -78,7 +81,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 Text(item.subtitle, fontSize = 12.sp, color = Color.Gray)
                             }
                         }
-                        Icon(Icons.Default.KeyboardArrowRight, null, tint = Color.DarkGray, modifier = Modifier.size(20.dp))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.DarkGray, modifier = Modifier.size(20.dp))
                     }
                     HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(start = 54.dp))
                 }

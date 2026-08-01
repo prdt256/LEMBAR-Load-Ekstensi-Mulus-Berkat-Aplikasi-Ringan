@@ -4,7 +4,7 @@
     "type": "COMPATIBLE_SCREEN_MANIFEST",
     "kind": "Directory"
   },
-  "applicationId": "com.lembar.app",
+  "applicationId": "com.lembar.reader",
   "variantName": "debug",
   "elements": []
 }

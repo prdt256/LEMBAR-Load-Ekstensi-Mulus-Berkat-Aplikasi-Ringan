@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-26:12
-INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-26:12
-INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-26:12
-INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-26:12
+ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-27:12
+INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-27:12
+INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-27:12
+INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:2:1-27:12
 MERGED from [androidx.activity:activity:1.8.2] /home/prdt/.gradle/caches/9.2.1/transforms/3980ddaf923f0155667592dfe6051aa5/transformed/activity-1.8.2/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.activity:activity-ktx:1.8.2] /home/prdt/.gradle/caches/9.2.1/transforms/a8e6a2e7803a0f0df8bb0e9306649b18/transformed/activity-ktx-1.8.2/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.compose.material3:material3-android:1.2.0] /home/prdt/.gradle/caches/9.2.1/transforms/7150f46c5bb3d592068c06be3dbc6426/transformed/material3-release/AndroidManifest.xml:17:1-22:12
@@ -72,8 +72,8 @@ ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xm
 	android:name
 		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:6:22-76
 application
-ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:8:5-24:19
-INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:8:5-24:19
+ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:8:5-25:19
+INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:8:5-25:19
 MERGED from [androidx.emoji2:emoji2:1.3.0] /home/prdt/.gradle/caches/9.2.1/transforms/af1c93e163bed9cab76427a5d8855c8d/transformed/emoji2-1.3.0/AndroidManifest.xml:23:5-33:19
 MERGED from [androidx.emoji2:emoji2:1.3.0] /home/prdt/.gradle/caches/9.2.1/transforms/af1c93e163bed9cab76427a5d8855c8d/transformed/emoji2-1.3.0/AndroidManifest.xml:23:5-33:19
 MERGED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:28:5-89
@@ -91,33 +91,35 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] /home/prdt/.gradle/caches/9
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
 	android:supportsRtl
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:12:9-35
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:13:9-35
 	android:label
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:11:9-31
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:12:9-31
+	android:roundIcon
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:11:9-54
 	android:icon
 		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:10:9-43
 	android:allowBackup
 		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:9:9-35
 	android:theme
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:13:9-72
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:14:9-72
 activity#com.lembar.app.MainActivity
-ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:15:9-23:20
+ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:16:9-24:20
 	android:exported
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:17:13-36
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:18:13-36
 	android:theme
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:18:13-76
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:19:13-76
 	android:name
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:16:13-41
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:17:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:19:13-22:29
+ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:20:13-23:29
 action#android.intent.action.MAIN
-ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:20:17-69
+ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:21:17-69
 	android:name
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:20:25-66
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:21:25-66
 category#android.intent.category.LAUNCHER
-ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:21:17-77
+ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:22:17-77
 	android:name
-		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:21:27-74
+		ADDED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:22:27-74
 uses-sdk
 INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml
@@ -256,7 +258,7 @@ ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transform
 		ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
 	android:name
 		ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
-permission#com.lembar.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+permission#com.lembar.reader.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
 		ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
@@ -266,7 +268,7 @@ uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
-uses-permission#com.lembar.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission#com.lembar.reader.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:26:22-94

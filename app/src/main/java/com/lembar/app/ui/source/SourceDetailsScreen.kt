@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -54,7 +55,7 @@ fun SourceDetailsScreen(
                     },
                     navigationIcon = {
                         IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Tutup Pencarian")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Tutup Pencarian")
                         }
                     }
                 )
@@ -63,7 +64,7 @@ fun SourceDetailsScreen(
                     title = { Text(extension.name) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Kembali")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                         }
                     },
                     actions = {
