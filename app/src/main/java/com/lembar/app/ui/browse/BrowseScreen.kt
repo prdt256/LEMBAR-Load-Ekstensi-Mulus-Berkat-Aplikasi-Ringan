@@ -18,16 +18,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import com.lembar.app.engine.ExtensionRunner
 import com.lembar.app.ui.model.ComicItem
 import com.lembar.app.ui.model.ExtensionItem
 import com.lembar.app.ui.model.ExtensionManager
 import com.lembar.app.ui.model.ExtensionStatus
-import com.lembar.app.ui.model.dummyComics
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,18 +185,48 @@ private fun WebSourceRow(ext: ExtensionItem, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Icon website
+        // Icon website — dengan fallback jika URL kosong atau gagal
         Surface(
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.size(48.dp),
             color = Color(0xFF1C1C1C)
         ) {
-            AsyncImage(
-                model = ext.iconUrl,
-                contentDescription = ext.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            if (ext.iconUrl.isNotBlank()) {
+                SubcomposeAsyncImage(
+                    model = ext.iconUrl,
+                    contentDescription = ext.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    error = {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                ext.name.take(1).uppercase(),
+                                color = Color(0xFF4CAF50),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp
+                            )
+                        }
+                    },
+                    loading = {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color(0xFF4CAF50),
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        ext.name.take(1).uppercase(),
+                        color = Color(0xFF4CAF50),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    )
+                }
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -244,14 +275,14 @@ private fun WebSourceRow(ext: ExtensionItem, onClick: () -> Unit) {
 
 @Composable
 private fun GlobalSearchTab(onComicClick: (ComicItem) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val installedExts = ExtensionManager.extensions.filter { it.status == ExtensionStatus.INSTALLED }
+
     var searchQuery by remember { mutableStateOf("") }
-    val results = remember(searchQuery) {
-        if (searchQuery.isBlank()) emptyList()
-        else dummyComics.filter {
-            it.title.contains(searchQuery, ignoreCase = true) ||
-            it.author.contains(searchQuery, ignoreCase = true)
-        }
-    }
+    var results by remember { mutableStateOf<List<ComicItem>>(emptyList()) }
+    var isSearching by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Search bar
@@ -262,7 +293,11 @@ private fun GlobalSearchTab(onComicClick: (ComicItem) -> Unit) {
             leadingIcon = { Icon(Icons.Default.Search, null, tint = Color(0xFF4CAF50)) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                    IconButton(onClick = {
+                        searchQuery = ""
+                        results = emptyList()
+                        searched = false
+                    }) {
                         Icon(Icons.Default.Clear, null, tint = Color.Gray)
                     }
                 }
@@ -278,11 +313,55 @@ private fun GlobalSearchTab(onComicClick: (ComicItem) -> Unit) {
                 cursorColor = Color(0xFF4CAF50),
                 focusedContainerColor = Color(0xFF111111),
                 unfocusedContainerColor = Color(0xFF111111)
+            ),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                imeAction = androidx.compose.ui.text.input.ImeAction.Search
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                onSearch = {
+                    if (searchQuery.isNotBlank() && installedExts.isNotEmpty()) {
+                        scope.launch {
+                            isSearching = true
+                            searched = true
+                            val allResults = mutableListOf<ComicItem>()
+                            installedExts.forEach { ext ->
+                                val res = ExtensionRunner.search(context, ext.id, searchQuery)
+                                allResults.addAll(res.comics)
+                            }
+                            results = allResults
+                            isSearching = false
+                        }
+                    }
+                }
             )
         )
 
         when {
-            searchQuery.isBlank() -> {
+            installedExts.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.Extension,
+                            contentDescription = null,
+                            tint = Color(0xFF4CAF50).copy(alpha = 0.4f),
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text("Belum ada sumber terpasang", color = Color.Gray, fontSize = 14.sp)
+                        Text("Pasang ekstensi terlebih dahulu", color = Color.Gray.copy(alpha = 0.6f), fontSize = 12.sp)
+                    }
+                }
+            }
+            isSearching -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = Color(0xFF4CAF50))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Mencari di ${installedExts.size} sumber...", color = Color.Gray, fontSize = 13.sp)
+                    }
+                }
+            }
+            !searched -> {
                 // Prompt state
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -293,8 +372,8 @@ private fun GlobalSearchTab(onComicClick: (ComicItem) -> Unit) {
                             modifier = Modifier.size(72.dp)
                         )
                         Spacer(Modifier.height(12.dp))
-                        Text("Cari komik dari semua sumber", color = Color.Gray, fontSize = 14.sp)
-                        Text("Ketik judul atau nama pengarang", color = Color.Gray.copy(alpha = 0.6f), fontSize = 12.sp)
+                        Text("Cari komik dari ${installedExts.size} sumber", color = Color.Gray, fontSize = 14.sp)
+                        Text("Ketik judul lalu tekan Enter", color = Color.Gray.copy(alpha = 0.6f), fontSize = 12.sp)
                     }
                 }
             }
@@ -346,7 +425,7 @@ private fun GlobalSearchResultRow(comic: ComicItem, onClick: () -> Unit) {
             modifier = Modifier.size(width = 52.dp, height = 72.dp),
             color = Color(0xFF1C1C1C)
         ) {
-            AsyncImage(
+            SubcomposeAsyncImage(
                 model = comic.coverUrl,
                 contentDescription = comic.title,
                 contentScale = ContentScale.Crop,
@@ -597,12 +676,33 @@ private fun SheetExtensionRow(
             modifier = Modifier.size(40.dp),
             color = Color(0xFF111111)
         ) {
-            AsyncImage(
-                model = ext.iconUrl,
-                contentDescription = ext.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            if (ext.iconUrl.isNotBlank()) {
+                SubcomposeAsyncImage(
+                    model = ext.iconUrl,
+                    contentDescription = ext.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    error = {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                ext.name.take(1).uppercase(),
+                                color = Color(0xFF4CAF50),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        ext.name.take(1).uppercase(),
+                        color = Color(0xFF4CAF50),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                }
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

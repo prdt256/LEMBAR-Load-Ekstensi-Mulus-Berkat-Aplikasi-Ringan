@@ -1,6 +1,6 @@
 <lint-module
     format="1"
-    dir="/home/prdt/Documents/comic-reader-app/app"
+    dir="/home/prdt/Documents/LEMBAR/app"
     name=":app"
     type="APP"
     maven="LEMBAR:app:unspecified"

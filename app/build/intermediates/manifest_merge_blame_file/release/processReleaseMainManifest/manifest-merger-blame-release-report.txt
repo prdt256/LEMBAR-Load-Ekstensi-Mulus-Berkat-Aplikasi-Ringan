@@ -1,8 +1,8 @@
 1<?xml version="1.0" encoding="utf-8"?>
 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 3    package="com.lembar.reader"
-4    android:versionCode="3"
-5    android:versionName="1.0.2" >
+4    android:versionCode="4"
+5    android:versionName="1.0.3" >
 6
 7    <uses-sdk
 8        android:minSdkVersion="26"
@@ -10,11 +10,11 @@
 10
 11    <!-- Izin Internet -->
 12    <uses-permission android:name="android.permission.INTERNET" />
-12-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:5:5-67
-12-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:5:22-64
+12-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:5:5-67
+12-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:5:22-64
 13    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-13-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:6:5-79
-13-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:6:22-76
+13-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:6:5-79
+13-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:6:22-76
 14
 15    <permission
 15-->[androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
@@ -28,39 +28,39 @@
 19-->[androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
 20
 21    <application
-21-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:8:5-25:19
+21-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:8:5-25:19
 22        android:allowBackup="true"
-22-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:9:9-35
+22-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:9:9-35
 23        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
 23-->[androidx.core:core:1.12.0] /home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
 24        android:extractNativeLibs="false"
 25        android:icon="@mipmap/ic_launcher"
-25-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:10:9-43
+25-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:10:9-43
 26        android:label="LEMBAR"
-26-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:12:9-31
+26-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:12:9-31
 27        android:roundIcon="@mipmap/ic_launcher_round"
-27-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:11:9-54
+27-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:11:9-54
 28        android:supportsRtl="true"
-28-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:13:9-35
+28-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:13:9-35
 29        android:theme="@android:style/Theme.Material.Light.NoActionBar" >
-29-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:14:9-72
+29-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:14:9-72
 30        <activity
-30-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:16:9-24:20
+30-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:16:9-24:20
 31            android:name="com.lembar.app.MainActivity"
-31-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:17:13-41
+31-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:17:13-41
 32            android:exported="true"
-32-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:18:13-36
+32-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:18:13-36
 33            android:theme="@android:style/Theme.Material.Light.NoActionBar" >
-33-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:19:13-76
+33-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:19:13-76
 34            <intent-filter>
-34-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:20:13-23:29
+34-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:20:13-23:29
 35                <action android:name="android.intent.action.MAIN" />
-35-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:21:17-69
-35-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:21:25-66
+35-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:21:17-69
+35-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:21:25-66
 36
 37                <category android:name="android.intent.category.LAUNCHER" />
-37-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:22:17-77
-37-->/home/prdt/Documents/comic-reader-app/app/src/main/AndroidManifest.xml:22:27-74
+37-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:22:17-77
+37-->/home/prdt/Documents/LEMBAR/app/src/main/AndroidManifest.xml:22:27-74
 38            </intent-filter>
 39        </activity>
 40

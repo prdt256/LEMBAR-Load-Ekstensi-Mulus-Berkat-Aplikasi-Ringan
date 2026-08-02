@@ -11,8 +11,8 @@ android {
         applicationId = "com.lembar.reader"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -62,8 +62,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
 
-    // JS Engine (QuickJS) - Jantung Ekstensi!
-    implementation("app.cash.quickjs:quickjs-android:0.9.2")
+    // JS Engine: menggunakan WebView (Chromium) built-in Android - tidak perlu dependency tambahan!
+    // WebView mendukung DOM, Cloudflare bypass, cookie, dan loadDataWithBaseURL.
 
     // Networking (OkHttp) & HTML Parsing (JSoup)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

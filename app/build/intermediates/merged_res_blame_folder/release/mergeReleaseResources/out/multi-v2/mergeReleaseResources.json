@@ -899,23 +899,6 @@
                     }
                 },
                 {
-                    "source": "/home/prdt/Documents/comic-reader-app/app/src/main/res/values/colors.xml",
-                    "from": {
-                        "startLines": "7,2,3,4,5,6,8",
-                        "startColumns": "4,4,4,4,4,4,4",
-                        "startOffsets": "286,55,102,149,196,241,328",
-                        "endColumns": "41,46,46,46,44,44,41",
-                        "endOffsets": "323,97,144,191,236,281,365"
-                    },
-                    "to": {
-                        "startLines": "5,10,11,12,13,14,15",
-                        "startColumns": "4,4,4,4,4,4,4",
-                        "startOffsets": "370,675,722,769,816,861,906",
-                        "endColumns": "41,46,46,46,44,44,41",
-                        "endOffsets": "407,717,764,811,856,901,943"
-                    }
-                },
-                {
                     "source": "/home/prdt/.gradle/caches/9.2.1/transforms/b05dd263f06c97c32a85f8f2752405a9/transformed/core-1.12.0/res/values/values.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,98,99,103,104,105,106,112,122,155,176,209",
@@ -935,6 +918,23 @@
                     }
                 },
                 {
+                    "source": "/home/prdt/Documents/LEMBAR/app/src/main/res/values/colors.xml",
+                    "from": {
+                        "startLines": "7,2,3,4,5,6,8",
+                        "startColumns": "4,4,4,4,4,4,4",
+                        "startOffsets": "286,55,102,149,196,241,328",
+                        "endColumns": "41,46,46,46,44,44,41",
+                        "endOffsets": "323,97,144,191,236,281,365"
+                    },
+                    "to": {
+                        "startLines": "5,10,11,12,13,14,15",
+                        "startColumns": "4,4,4,4,4,4,4",
+                        "startOffsets": "370,675,722,769,816,861,906",
+                        "endColumns": "41,46,46,46,44,44,41",
+                        "endOffsets": "407,717,764,811,856,901,943"
+                    }
+                },
+                {
                     "source": "/home/prdt/.gradle/caches/9.2.1/transforms/0ae70e83bbdf742fb4917fa8210ea349/transformed/startup-runtime-1.1.1/res/values/values.xml",
                     "from": {
                         "startLines": "2",
@@ -949,23 +949,6 @@
                         "startOffsets": "6302",
                         "endColumns": "82",
                         "endOffsets": "6380"
-                    }
-                },
-                {
-                    "source": "/home/prdt/Documents/comic-reader-app/app/src/main/res/values/strings.xml",
-                    "from": {
-                        "startLines": "1",
-                        "startColumns": "4",
-                        "startOffsets": "16",
-                        "endColumns": "51",
-                        "endOffsets": "63"
-                    },
-                    "to": {
-                        "startLines": "107",
-                        "startColumns": "4",
-                        "startOffsets": "6385",
-                        "endColumns": "51",
-                        "endOffsets": "6432"
                     }
                 },
                 {
@@ -1051,6 +1034,23 @@
                         "startOffsets": "4880,5004",
                         "endColumns": "53,66",
                         "endOffsets": "4929,5066"
+                    }
+                },
+                {
+                    "source": "/home/prdt/Documents/LEMBAR/app/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "1",
+                        "startColumns": "4",
+                        "startOffsets": "16",
+                        "endColumns": "51",
+                        "endOffsets": "63"
+                    },
+                    "to": {
+                        "startLines": "107",
+                        "startColumns": "4",
+                        "startOffsets": "6385",
+                        "endColumns": "51",
+                        "endOffsets": "6432"
                     }
                 },
                 {

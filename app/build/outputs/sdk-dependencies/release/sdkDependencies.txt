@@ -880,19 +880,6 @@ library {
 }
 library {
   maven_library {
-    groupId: "app.cash.quickjs"
-    artifactId: "quickjs-android"
-    version: "0.9.2"
-  }
-  digests {
-    sha256: "\262\n\n\335\310\335\t\033\"\361ls\000\000 @0sB1g\215+\210S\213\340\254W\225\020\342"
-  }
-  repo_index {
-    value: 1
-  }
-}
-library {
-  maven_library {
     groupId: "com.squareup.okhttp3"
     artifactId: "okhttp"
     version: "4.12.0"
@@ -1728,83 +1715,79 @@ library_dependencies {
 }
 library_dependencies {
   library_index: 78
-  library_dep_index: 6
+  library_dep_index: 79
+  library_dep_index: 2
 }
 library_dependencies {
   library_index: 79
   library_dep_index: 80
-  library_dep_index: 2
 }
 library_dependencies {
   library_index: 80
-  library_dep_index: 81
-}
-library_dependencies {
-  library_index: 81
   library_dep_index: 2
   library_dep_index: 4
 }
 library_dependencies {
-  library_index: 83
-  library_dep_index: 84
-  library_dep_index: 91
+  library_index: 82
+  library_dep_index: 83
+  library_dep_index: 90
   library_dep_index: 2
 }
 library_dependencies {
-  library_index: 84
+  library_index: 83
   library_dep_index: 5
+  library_dep_index: 84
   library_dep_index: 85
-  library_dep_index: 86
   library_dep_index: 61
   library_dep_index: 2
 }
 library_dependencies {
-  library_index: 85
+  library_index: 84
   library_dep_index: 44
   library_dep_index: 20
   library_dep_index: 2
 }
 library_dependencies {
-  library_index: 86
+  library_index: 85
   library_dep_index: 6
-  library_dep_index: 87
+  library_dep_index: 86
   library_dep_index: 10
   library_dep_index: 5
-  library_dep_index: 90
+  library_dep_index: 89
   library_dep_index: 35
   library_dep_index: 16
   library_dep_index: 20
   library_dep_index: 0
+  library_dep_index: 78
   library_dep_index: 79
-  library_dep_index: 80
+}
+library_dependencies {
+  library_index: 86
+  library_dep_index: 6
+  library_dep_index: 10
+  library_dep_index: 8
+  library_dep_index: 87
+  library_dep_index: 88
 }
 library_dependencies {
   library_index: 87
   library_dep_index: 6
-  library_dep_index: 10
   library_dep_index: 8
-  library_dep_index: 88
-  library_dep_index: 89
+  library_dep_index: 10
 }
 library_dependencies {
   library_index: 88
-  library_dep_index: 6
-  library_dep_index: 8
-  library_dep_index: 10
-}
-library_dependencies {
-  library_index: 89
-  library_dep_index: 88
+  library_dep_index: 87
   library_dep_index: 15
   library_dep_index: 10
 }
 library_dependencies {
-  library_index: 90
+  library_index: 89
   library_dep_index: 6
 }
 library_dependencies {
-  library_index: 91
-  library_dep_index: 86
+  library_index: 90
+  library_dep_index: 85
   library_dep_index: 2
 }
 module_dependencies {
@@ -1820,9 +1803,8 @@ module_dependencies {
   dependency_index: 76
   dependency_index: 70
   dependency_index: 78
-  dependency_index: 79
+  dependency_index: 81
   dependency_index: 82
-  dependency_index: 83
 }
 repositories {
   maven_repo {

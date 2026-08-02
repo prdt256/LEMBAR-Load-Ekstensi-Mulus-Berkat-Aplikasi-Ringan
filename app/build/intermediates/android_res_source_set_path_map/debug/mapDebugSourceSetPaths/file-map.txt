@@ -37,9 +37,9 @@ com.lembar.app-appcompat-resources-1.6.1-35 /home/prdt/.gradle/caches/9.2.1/tran
 com.lembar.app-ui-util-release-36 /home/prdt/.gradle/caches/9.2.1/transforms/f6bbbb1cddc6c8ab9a5c2b7487242332/transformed/ui-util-release/res
 com.lembar.app-material-icons-core-release-37 /home/prdt/.gradle/caches/9.2.1/transforms/faa2cb21a558a3c70561151bd90c08c3/transformed/material-icons-core-release/res
 com.lembar.app-lifecycle-viewmodel-ktx-2.7.0-38 /home/prdt/.gradle/caches/9.2.1/transforms/fdc010c9801bffd9fb1824a286956bef/transformed/lifecycle-viewmodel-ktx-2.7.0/res
-com.lembar.app-updated_navigation_xml-39 /home/prdt/Documents/comic-reader-app/app/build/generated/updated_navigation_xml/debug
-com.lembar.app-packageDebugResources-40 /home/prdt/Documents/comic-reader-app/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-com.lembar.app-packageDebugResources-41 /home/prdt/Documents/comic-reader-app/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-com.lembar.app-debug-42 /home/prdt/Documents/comic-reader-app/app/build/intermediates/merged_res/debug/mergeDebugResources
-com.lembar.app-debug-43 /home/prdt/Documents/comic-reader-app/app/src/debug/res
-com.lembar.app-main-44 /home/prdt/Documents/comic-reader-app/app/src/main/res
+com.lembar.app-updated_navigation_xml-39 /home/prdt/Documents/LEMBAR/app/build/generated/updated_navigation_xml/debug
+com.lembar.app-packageDebugResources-40 /home/prdt/Documents/LEMBAR/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.lembar.app-packageDebugResources-41 /home/prdt/Documents/LEMBAR/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.lembar.app-debug-42 /home/prdt/Documents/LEMBAR/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.lembar.app-debug-43 /home/prdt/Documents/LEMBAR/app/src/debug/res
+com.lembar.app-main-44 /home/prdt/Documents/LEMBAR/app/src/main/res

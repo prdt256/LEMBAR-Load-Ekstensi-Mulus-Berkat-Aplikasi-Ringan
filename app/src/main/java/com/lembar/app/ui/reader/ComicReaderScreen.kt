@@ -5,12 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.NavigateBefore
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,87 +18,150 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.lembar.app.ui.model.ChapterItem
-import com.lembar.app.ui.model.ComicItem
-import com.lembar.app.ui.model.dummyComics
-import com.lembar.app.ui.model.generateDummyChapters
+import com.lembar.app.engine.ExtensionRunner
+import com.lembar.app.data.HistoryManager
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComicReaderScreen(
     comicId: String,
     chapterId: String,
+    extensionId: String = "",
     onBack: () -> Unit
 ) {
-    val comic = dummyComics.find { it.id == comicId } ?: dummyComics.first()
-    val chapters = remember(comicId) { generateDummyChapters(comic.totalChapters, comicId) }
-    val chapter = chapters.find { it.id == chapterId } ?: chapters.first()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
-    val sourceUrl = remember(comic.sourceName) {
-        when (comic.sourceName) {
-            "Kiryuu"       -> "https://kiryuu.org"
-            "Komiku"       -> "https://komiku.id"
-            "Asura Scans"  -> "https://asuracomic.net"
-            "Flame Scans"  -> "https://flamescans.org"
-            "MangaPlus"    -> "https://mangaplus.shueisha.co.jp"
-            "MangaKakalot" -> "https://mangakakalot.com"
-            "LumosKomik"   -> "https://lumoskomik.xyz"
-            "MG Komik"     -> "https://mgkomik.com"
-            "Webtoon"      -> "https://www.webtoons.com"
-            "MangaDex"     -> "https://mangadex.org"
-            "EZManga"      -> "https://ezmanga.net"
-            else -> "https://www.google.com/search?q=${android.net.Uri.encode(comic.title + " " + comic.sourceName)}"
+    var pageUrls by remember { mutableStateOf<List<String>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isBarsVisible by remember { mutableStateOf(true) }
+
+    // Hide system bars for immersive reading experience
+    val window = (context as? android.app.Activity)?.window
+    if (window != null) {
+        val insetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        DisposableEffect(isBarsVisible) {
+            if (isBarsVisible) {
+                insetsController.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            } else {
+                insetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+            onDispose {
+                insetsController.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 
-    var isBarsVisible by remember { mutableStateOf(true) }
-    val listState = rememberLazyListState()
-
-    // Dummy pages: use picsum with different seeds for each "page"
-    val pageUrls = remember(chapterId) {
-        (1..chapter.pageCount).map { page ->
-            "https://picsum.photos/800/1200?random=${comicId.hashCode() + chapter.chapterNumber.toInt() + page}"
+    // Load gambar halaman chapter secara dinamis dari ekstensi JS
+    LaunchedEffect(chapterId, extensionId) {
+        isLoading = true
+        errorMsg = null
+        if (extensionId.isNotBlank()) {
+            val pages = ExtensionRunner.getPageList(context, extensionId, chapterId)
+            if (pages.isNotEmpty()) {
+                pageUrls = pages
+                // Rekam riwayat baca secara otomatis
+                HistoryManager.recordRead(
+                    comicId = comicId,
+                    comicTitle = comicId,     // best-effort; bisa diperbarui nanti
+                    coverUrl = "",
+                    sourceName = extensionId,
+                    extensionId = extensionId,
+                    chapterId = chapterId,
+                    chapterTitle = chapterId
+                )
+            } else {
+                errorMsg = "Gagal memuat gambar halaman chapter dari ekstensi."
+            }
+        } else {
+            errorMsg = "Extension ID tidak ditemukan."
         }
+        isLoading = false
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // Reader content
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().clickable { isBarsVisible = !isBarsVisible }
-        ) {
-            items(pageUrls.size) { index ->
-                AsyncImage(
-                    model = pageUrls[index],
-                    contentDescription = "Halaman ${index + 1}",
-                    contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
+        when {
+            isLoading -> {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Akhir Chapter", color = Color.Gray, fontSize = 14.sp)
+                    CircularProgressIndicator(color = Color(0xFF4CAF50))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Memuat halaman chapter...", color = Color.Gray, fontSize = 13.sp)
+                }
+            }
+            errorMsg != null || pageUrls.isEmpty() -> {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        tint = Color(0xFFE57373),
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        errorMsg ?: "Halaman chapter tidak ditemukan.",
+                        color = Color.Gray,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center
+                    )
                     Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = { /* TODO: prev chapter */ }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Chapter Sebelumnya", fontSize = 13.sp)
-                        }
-                        Button(
-                            onClick = { /* TODO: next chapter */ },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                isLoading = true
+                                errorMsg = null
+                                val pages = ExtensionRunner.getPageList(context, extensionId, chapterId)
+                                if (pages.isNotEmpty()) {
+                                    pageUrls = pages
+                                } else {
+                                    errorMsg = "Gagal memuat gambar halaman chapter."
+                                }
+                                isLoading = false
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    ) {
+                        Text("Coba Lagi")
+                    }
+                }
+            }
+            else -> {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { isBarsVisible = !isBarsVisible }
+                ) {
+                    itemsIndexed(pageUrls) { index, url ->
+                        AsyncImage(
+                            model = url,
+                            contentDescription = "Halaman ${index + 1}",
+                            contentScale = ContentScale.FillWidth,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("Chapter Berikutnya", fontSize = 13.sp)
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(16.dp))
+                            Text("Akhir Chapter", color = Color.Gray, fontSize = 13.sp)
                         }
                     }
                 }
@@ -116,31 +177,16 @@ fun ComicReaderScreen(
         ) {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(comic.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Text(chapter.title, fontSize = 11.sp, color = Color.Gray, maxLines = 1)
-                    }
+                    Text(
+                        "Baca Chapter",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        val intent = android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(sourceUrl)
-                        )
-                        context.startActivity(intent)
-                    }) {
-                        Icon(Icons.Default.OpenInBrowser, contentDescription = "Buka di Browser")
-                    }
-                    IconButton(onClick = { /* TODO: bookmark */ }) {
-                        Icon(Icons.Default.BookmarkBorder, null)
-                    }
-                    IconButton(onClick = { /* TODO: settings */ }) {
-                        Icon(Icons.Default.Settings, null)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -149,31 +195,49 @@ fun ComicReaderScreen(
             )
         }
 
-        // Bottom Bar
+        // Bottom Bar (Slider & Info Halaman)
         AnimatedVisibility(
-            visible = isBarsVisible,
+            visible = isBarsVisible && pageUrls.isNotEmpty(),
             enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
             exit = fadeOut() + slideOutVertically(targetOffsetY = { it }),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            BottomAppBar(
-                containerColor = Color.Black.copy(alpha = 0.85f)
+            Surface(
+                color = Color.Black.copy(alpha = 0.85f),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    IconButton(onClick = { /* TODO: prev chapter */ }) {
-                        Icon(Icons.AutoMirrored.Filled.NavigateBefore, null)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(chapter.title, fontSize = 12.sp, color = Color.LightGray, maxLines = 1)
-                        Text("${chapter.pageCount} halaman", fontSize = 10.sp, color = Color.Gray)
-                    }
-                    IconButton(onClick = { /* TODO: next chapter */ }) {
-                        Icon(Icons.AutoMirrored.Filled.NavigateNext, null)
-                    }
+                    val currentIndex = listState.firstVisibleItemIndex
+                    val totalPages = pageUrls.size
+                    
+                    Text(
+                        text = "Halaman ${currentIndex + 1} / $totalPages",
+                        fontSize = 12.sp,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    
+                    Slider(
+                        value = currentIndex.toFloat(),
+                        onValueChange = {
+                            scope.launch {
+                                listState.scrollToItem(it.toInt())
+                            }
+                        },
+                        valueRange = 0f..maxOf(0f, (totalPages - 1).toFloat()),
+                        steps = maxOf(0, totalPages - 2),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color(0xFF4CAF50),
+                            activeTrackColor = Color(0xFF4CAF50),
+                            inactiveTrackColor = Color.DarkGray
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

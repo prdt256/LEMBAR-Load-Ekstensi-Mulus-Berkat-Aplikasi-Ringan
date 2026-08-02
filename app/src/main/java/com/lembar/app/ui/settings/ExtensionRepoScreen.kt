@@ -18,16 +18,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import androidx.compose.ui.platform.LocalContext
+import com.lembar.app.engine.RepoManager
+
 data class ExtensionRepo(val id: String, val name: String, val url: String)
 
-val dummyRepos = mutableListOf<ExtensionRepo>()
+// Dummy repos removed since we are using RepoManager now
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExtensionRepoScreen(onBack: () -> Unit) {
-    var repos by remember { mutableStateOf(dummyRepos.toList()) }
+    val context = LocalContext.current
+    val repoManager = remember { RepoManager(context) }
+    
+    var repos by remember { mutableStateOf(repoManager.getRepos()) }
     var showAddSheet by remember { mutableStateOf(false) }
     var newRepoUrl by remember { mutableStateOf("") }
+
+    // Helper to update state and save to SharedPreferences
+    val updateRepos: (List<ExtensionRepo>) -> Unit = { newRepos ->
+        repos = newRepos
+        repoManager.saveRepos(newRepos)
+        com.lembar.app.ui.model.ExtensionManager.reloadRepos()
+    }
 
     Scaffold(
         topBar = {
@@ -101,7 +114,7 @@ fun ExtensionRepoScreen(onBack: () -> Unit) {
                                 Text(repo.url, fontSize = 11.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             IconButton(onClick = {
-                                repos = repos.toMutableList().also { it.removeAt(index) }
+                                updateRepos(repos.toMutableList().also { it.removeAt(index) })
                             }) {
                                 Icon(Icons.Default.Delete, null, tint = Color(0xFFE57373), modifier = Modifier.size(20.dp))
                             }
@@ -149,11 +162,12 @@ fun ExtensionRepoScreen(onBack: () -> Unit) {
                         onClick = {
                             if (newRepoUrl.isNotBlank()) {
                                 val name = newRepoUrl.split("/").getOrNull(4)?.replace("-", " ") ?: "Repo Baru"
-                                repos = repos + ExtensionRepo(
+                                val newRepos = repos + ExtensionRepo(
                                     id = (repos.size + 1).toString(),
                                     name = name.replaceFirstChar { it.uppercase() },
                                     url = newRepoUrl
                                 )
+                                updateRepos(newRepos)
                                 showAddSheet = false
                                 newRepoUrl = ""
                             }

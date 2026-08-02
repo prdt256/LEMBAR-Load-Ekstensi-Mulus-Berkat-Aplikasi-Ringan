@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -22,26 +21,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.lembar.app.ui.model.ChapterItem
-import com.lembar.app.ui.model.ComicItem
-import com.lembar.app.ui.model.HistoryItem
-import com.lembar.app.ui.model.dummyComics
-import com.lembar.app.ui.model.dummyHistory
-
-// ── Dummy update feed (chapter terbaru dari semua sumber) ─────────────────────
-data class UpdateFeedItem(
-    val comic: ComicItem,
-    val chapter: ChapterItem,
-    val timeAgo: String
-)
-
-val dummyUpdateFeed = emptyList<UpdateFeedItem>()
+import com.lembar.app.data.HistoryEntry
+import com.lembar.app.data.HistoryManager
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdatesScreen(
-    onComicClick: (String) -> Unit = {},
-    onChapterClick: (String, String) -> Unit = { _, _ -> }
+    onComicClick: (comicId: String, extensionId: String) -> Unit = { _, _ -> },
+    onChapterClick: (comicId: String, chapterId: String, extensionId: String) -> Unit = { _, _, _ -> }
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Riwayat", "Pembaruan")
@@ -60,7 +49,6 @@ fun UpdatesScreen(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            // Tab Row
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = Color.Black,
@@ -82,8 +70,8 @@ fun UpdatesScreen(
             }
 
             when (selectedTab) {
-                0 -> HistoryTab(history = dummyHistory, onComicClick = onComicClick, onChapterClick = onChapterClick)
-                1 -> UpdatesTab(onComicClick = onComicClick, onChapterClick = onChapterClick)
+                0 -> HistoryTab(onComicClick = onComicClick, onChapterClick = onChapterClick)
+                1 -> UpdatesTab()
             }
         }
     }
@@ -94,7 +82,10 @@ fun UpdatesScreen(
             title = { Text("Hapus Riwayat?") },
             text = { Text("Semua riwayat baca akan dihapus. Tindakan ini tidak dapat dibatalkan.") },
             confirmButton = {
-                TextButton(onClick = { showClearDialog = false }) {
+                TextButton(onClick = {
+                    HistoryManager.clearHistory()
+                    showClearDialog = false
+                }) {
                     Text("Hapus", color = Color(0xFFE57373))
                 }
             },
@@ -110,24 +101,31 @@ fun UpdatesScreen(
 
 @Composable
 private fun HistoryTab(
-    history: List<HistoryItem>,
-    onComicClick: (String) -> Unit,
-    onChapterClick: (String, String) -> Unit
+    onComicClick: (comicId: String, extensionId: String) -> Unit,
+    onChapterClick: (comicId: String, chapterId: String, extensionId: String) -> Unit
 ) {
+    val history = HistoryManager.historyItems
+
     if (history.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.WatchLater, null, tint = Color.Gray, modifier = Modifier.size(64.dp))
-                Spacer(Modifier.height(8.dp))
-                Text("Belum ada riwayat baca", color = Color.Gray)
+                Spacer(Modifier.height(12.dp))
+                Text("Belum ada riwayat baca", color = Color.Gray, fontSize = 14.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("Baca komik dari sumber yang terpasang", color = Color.Gray.copy(alpha = 0.6f), fontSize = 12.sp)
             }
         }
     } else {
         LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-            history.groupBy { it.readAt.split(" ").last() }.forEach { (_, items) ->
+            // Group by date
+            val dateFormatter = SimpleDateFormat("dd MMM yyyy", Locale("id"))
+            val grouped = history.groupBy { dateFormatter.format(Date(it.lastReadTimestamp)) }
+
+            grouped.forEach { (dateLabel, entries) ->
                 item {
                     Text(
-                        text = items.first().readAt,
+                        text = dateLabel,
                         fontSize = 11.sp,
                         color = Color.Gray,
                         fontWeight = FontWeight.SemiBold,
@@ -135,11 +133,11 @@ private fun HistoryTab(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
-                items(items) { historyItem ->
+                items(entries) { entry ->
                     HistoryRow(
-                        item = historyItem,
-                        onCoverClick = { onComicClick(historyItem.comic.id) },
-                        onChapterClick = { onChapterClick(historyItem.comic.id, historyItem.lastReadChapter.id) }
+                        entry = entry,
+                        onCoverClick = { onComicClick(entry.comicId, entry.extensionId) },
+                        onChapterClick = { onChapterClick(entry.comicId, entry.lastChapterId, entry.extensionId) }
                     )
                 }
             }
@@ -149,20 +147,22 @@ private fun HistoryTab(
 
 @Composable
 private fun HistoryRow(
-    item: HistoryItem,
+    entry: HistoryEntry,
     onCoverClick: () -> Unit,
     onChapterClick: () -> Unit
 ) {
+    val timeFormatter = SimpleDateFormat("HH:mm", Locale("id"))
+    val timeStr = timeFormatter.format(Date(entry.lastReadTimestamp))
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Cover — klik untuk detail komik
         AsyncImage(
-            model = item.comic.coverUrl,
-            contentDescription = item.comic.title,
+            model = entry.coverUrl,
+            contentDescription = entry.comicTitle,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(width = 48.dp, height = 68.dp)
@@ -171,14 +171,13 @@ private fun HistoryRow(
                 .clickable(onClick = onCoverClick)
         )
         Spacer(Modifier.width(12.dp))
-        // Teks — klik untuk langsung baca chapter
         Column(
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClick = onChapterClick)
         ) {
             Text(
-                item.comic.title,
+                entry.comicTitle,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = Color.White,
@@ -192,7 +191,7 @@ private fun HistoryRow(
                     shape = RoundedCornerShape(3.dp)
                 ) {
                     Text(
-                        item.lastReadChapter.title,
+                        entry.lastChapterTitle,
                         fontSize = 11.sp,
                         color = Color(0xFF81C784),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -203,100 +202,28 @@ private fun HistoryRow(
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Default.PlayArrow, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(14.dp))
             }
-        }
-    }
-    HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(start = 76.dp))
-}
-
-// ── Tab Pembaruan (chapter terbaru dari semua sumber) ─────────────────────────
-
-@Composable
-private fun UpdatesTab(
-    onComicClick: (String) -> Unit,
-    onChapterClick: (String, String) -> Unit
-) {
-    LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-        item {
-            Text(
-                "TERBARU DARI SUMBER",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Gray,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
-        items(dummyUpdateFeed) { update ->
-            UpdateFeedRow(
-                item = update,
-                onCoverClick = { onComicClick(update.comic.id) },
-                onChapterClick = { onChapterClick(update.comic.id, update.chapter.id) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun UpdateFeedRow(
-    item: UpdateFeedItem,
-    onCoverClick: () -> Unit,
-    onChapterClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Cover — klik ke detail
-        AsyncImage(
-            model = item.comic.coverUrl,
-            contentDescription = item.comic.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(width = 48.dp, height = 68.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color.DarkGray)
-                .clickable(onClick = onCoverClick)
-        )
-        Spacer(Modifier.width(12.dp))
-        // Info — klik ke reader
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onChapterClick)
-        ) {
-            Text(
-                item.comic.title,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = Color(0xFF4CAF50).copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(3.dp)
-                ) {
-                    Text(
-                        item.chapter.title,
-                        fontSize = 11.sp,
-                        color = Color(0xFF81C784),
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Default.PlayArrow, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(14.dp))
-            }
             Spacer(Modifier.height(3.dp))
             Text(
-                "${item.comic.sourceName} · ${item.timeAgo}",
+                "${entry.sourceName} · $timeStr",
                 fontSize = 10.sp,
                 color = Color.Gray
             )
         }
     }
     HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(start = 76.dp))
+}
+
+@Composable
+private fun UpdatesTab() {
+    // Placeholder — fitur notifikasi chapter baru belum diimplementasi.
+    // Akan bisa diisi ketika ada background polling untuk mengecek update chapter.
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.Notifications, null, tint = Color.Gray, modifier = Modifier.size(64.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("Tidak ada pembaruan terbaru", color = Color.Gray, fontSize = 14.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("Pembaruan chapter baru akan muncul di sini", color = Color.Gray.copy(alpha = 0.6f), fontSize = 12.sp)
+        }
+    }
 }

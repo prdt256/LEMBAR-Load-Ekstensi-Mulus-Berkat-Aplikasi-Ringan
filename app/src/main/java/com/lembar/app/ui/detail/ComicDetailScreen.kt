@@ -14,252 +14,394 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.lembar.app.data.LibraryManager
+import com.lembar.app.engine.ComicDetailData
+import com.lembar.app.engine.ExtensionRunner
 import com.lembar.app.ui.model.ChapterItem
 import com.lembar.app.ui.model.ComicItem
-import com.lembar.app.ui.model.dummyComics
-import com.lembar.app.ui.model.generateDummyChapters
+import com.lembar.app.ui.model.ExtensionManager
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComicDetailScreen(
     comicId: String,
+    extensionId: String = "",
     onBack: () -> Unit,
-    onChapterClick: (ComicItem, ChapterItem) -> Unit = { _, _ -> }
+    onChapterClick: (ChapterItem) -> Unit = {},
+    onOpenWebView: (url: String, title: String) -> Unit = { _, _ -> }
 ) {
-    val comic = dummyComics.find { it.id == comicId } ?: dummyComics.first()
-    val chapters = remember(comicId) { generateDummyChapters(comic.totalChapters, comicId) }
-    var isFavorite by remember { mutableStateOf(comic.isFavorite) }
-    var isDescriptionExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    // Peta URL sumber berdasarkan nama ekstensi
-    val sourceUrl = remember(comic.sourceName) {
-        when (comic.sourceName) {
-            "Kiryuu"       -> "https://kiryuu.org"
-            "Komiku"       -> "https://komiku.id"
-            "Asura Scans"  -> "https://asuracomic.net"
-            "Flame Scans"  -> "https://flamescans.org"
-            "MangaPlus"    -> "https://mangaplus.shueisha.co.jp"
-            "MangaKakalot" -> "https://mangakakalot.com"
-            "LumosKomik"   -> "https://lumoskomik.xyz"
-            "MG Komik"     -> "https://mgkomik.com"
-            "Webtoon"      -> "https://www.webtoons.com"
-            "MangaDex"     -> "https://mangadex.org"
-            "EZManga"      -> "https://ezmanga.net"
-            else -> "https://www.google.com/search?q=${android.net.Uri.encode(comic.title + " " + comic.sourceName)}"
-        }
+    var detailData by remember { mutableStateOf<ComicDetailData?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isDescriptionExpanded by remember { mutableStateOf(false) }
+
+    // Ambil baseUrl dari ExtensionManager
+    val baseUrl = remember(extensionId) {
+        ExtensionManager.extensions
+            .find { it.id == extensionId }
+            ?.baseUrl
+            ?.takeIf { it.isNotBlank() }
+            ?: ""
     }
 
+    // Load detail komik secara dinamis dari ekstensi JS
+    LaunchedEffect(comicId, extensionId) {
+        isLoading = true
+        errorMsg = null
+        if (extensionId.isNotBlank()) {
+            val res = ExtensionRunner.getDetail(context, extensionId, comicId)
+            if (res != null) {
+                detailData = res
+            } else {
+                errorMsg = "Gagal mengambil detail komik dari ekstensi."
+            }
+        } else {
+            errorMsg = "ID Ekstensi tidak valid."
+        }
+        isLoading = false
+    }
+
+    val comic = detailData?.comic
+    val chapters = detailData?.chapters ?: emptyList()
+
+    // Check apakah komik ini sudah ada di pustaka
+    val isFavorite = comic != null && LibraryManager.isInLibrary(comic.id, comic.sourceName)
+
     Scaffold(
+        containerColor = Color.Black,
         topBar = {
             TopAppBar(
-                title = { },
+                title = { Text(comic?.title ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: Share */ }) {
-                        Icon(Icons.Default.Share, contentDescription = "Bagikan")
+                    // Mode WebView — buka halaman asli
+                    if (baseUrl.isNotBlank() && comicId.isNotBlank()) {
+                        IconButton(onClick = {
+                            val fullUrl = "${baseUrl.trimEnd('/')}/${comicId.trimStart('/')}"
+                            onOpenWebView(fullUrl, comic?.title ?: "Web")
+                        }) {
+                            Icon(Icons.Default.OpenInBrowser, contentDescription = "Buka di Web")
+                        }
                     }
                     IconButton(onClick = {
-                        val intent = android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(sourceUrl)
-                        )
-                        context.startActivity(intent)
+                        val shareIntent = android.content.Intent().apply {
+                            action = android.content.Intent.ACTION_SEND
+                            putExtra(android.content.Intent.EXTRA_TEXT, "${comic?.title ?: comicId}")
+                            type = "text/plain"
+                        }
+                        context.startActivity(android.content.Intent.createChooser(shareIntent, "Bagikan Komik"))
                     }) {
-                        Icon(Icons.Default.OpenInBrowser, contentDescription = "Buka di Browser")
+                        Icon(Icons.Default.Share, contentDescription = "Bagikan")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+                    containerColor = Color.Black,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         }
     ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(paddingValues)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
-            // Hero section
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(280.dp)
-                ) {
-                    // Blurred background
-                    AsyncImage(
-                        model = comic.coverUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
-
-                    Row(
-                        modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
-                        verticalAlignment = Alignment.Bottom
+            when {
+                isLoading -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        AsyncImage(
-                            model = comic.coverUrl,
-                            contentDescription = comic.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(width = 100.dp, height = 150.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                comic.title,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color.White,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(comic.author, fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f))
-                            Spacer(Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    color = when (comic.status) {
-                                        "Ongoing" -> Color(0xFF4CAF50).copy(alpha = 0.2f)
-                                        else -> Color(0xFF2196F3).copy(alpha = 0.2f)
-                                    },
-                                    shape = RoundedCornerShape(4.dp)
-                                ) {
-                                    Text(
-                                        comic.status,
-                                        fontSize = 10.sp,
-                                        color = when (comic.status) {
-                                            "Ongoing" -> Color(0xFF4CAF50)
-                                            else -> Color(0xFF64B5F6)
-                                        },
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Text(comic.sourceName, fontSize = 11.sp, color = Color.Gray)
-                            }
-                        }
+                        CircularProgressIndicator(color = Color(0xFF4CAF50))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Memuat detail komik...", color = Color.Gray, fontSize = 13.sp)
                     }
                 }
-            }
-
-            // Action Buttons
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = { isFavorite = !isFavorite },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isFavorite) Color(0xFF4CAF50) else Color.DarkGray
-                        )
+                errorMsg != null || comic == null -> {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            null, modifier = Modifier.size(16.dp)
+                            Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            tint = Color(0xFFE57373),
+                            modifier = Modifier.size(56.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (isFavorite) "Favorit" else "Tambah ke Pustaka", fontSize = 13.sp)
-                    }
-                    Button(
-                        onClick = { /* TODO: Tracking */ },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
-                    ) {
-                        Icon(Icons.Default.Sync, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Lacak", fontSize = 13.sp)
-                    }
-                }
-            }
-
-            // Description
-            item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Text(
-                        comic.description,
-                        fontSize = 13.sp,
-                        color = Color.LightGray,
-                        maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    TextButton(onClick = { isDescriptionExpanded = !isDescriptionExpanded }) {
+                        Spacer(Modifier.height(12.dp))
                         Text(
-                            if (isDescriptionExpanded) "Lebih sedikit" else "Selengkapnya",
-                            color = Color(0xFF4CAF50), fontSize = 12.sp
+                            errorMsg ?: "Detail komik tidak ditemukan.",
+                            color = Color.Gray,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
                         )
-                    }
-                }
-            }
-
-            // Genres
-            item {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    comic.genres.take(4).forEach { genre ->
-                        Surface(
-                            color = Color.White.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(4.dp)
+                        Spacer(Modifier.height(16.dp))
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    isLoading = true
+                                    errorMsg = null
+                                    val res = ExtensionRunner.getDetail(context, extensionId, comicId)
+                                    if (res != null) {
+                                        detailData = res
+                                    } else {
+                                        errorMsg = "Gagal mengambil detail komik."
+                                    }
+                                    isLoading = false
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
                         ) {
-                            Text(
-                                genre, fontSize = 11.sp, color = Color.LightGray,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                            Text("Coba Lagi")
                         }
                     }
                 }
-            }
+                else -> {
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        // Hero section
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(260.dp)
+                            ) {
+                                AsyncImage(
+                                    model = comic.coverUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.75f))
+                                )
 
-            // Chapter header
-            item {
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "${chapters.size} Chapter",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { /* TODO: Filter chapters */ }) {
-                        Icon(Icons.Default.FilterList, null, tint = Color.Gray)
-                    }
-                }
-            }
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    AsyncImage(
+                                        model = comic.coverUrl,
+                                        contentDescription = comic.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(width = 100.dp, height = 140.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                    )
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            comic.title,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 17.sp,
+                                            color = Color.White,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            comic.author.ifBlank { "Penulis Tidak Diketahui" },
+                                            fontSize = 12.sp,
+                                            color = Color.White.copy(alpha = 0.8f)
+                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Surface(
+                                                color = when (comic.status.lowercase()) {
+                                                    "ongoing", "berjalan" -> Color(0xFF4CAF50).copy(alpha = 0.2f)
+                                                    else -> Color(0xFF2196F3).copy(alpha = 0.2f)
+                                                },
+                                                shape = RoundedCornerShape(4.dp)
+                                            ) {
+                                                Text(
+                                                    comic.status.replaceFirstChar { it.uppercase() },
+                                                    fontSize = 10.sp,
+                                                    color = when (comic.status.lowercase()) {
+                                                        "ongoing", "berjalan" -> Color(0xFF4CAF50)
+                                                        else -> Color(0xFF64B5F6)
+                                                    },
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(extensionId, fontSize = 11.sp, color = Color.Gray)
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
-            // Chapters list
-            items(chapters.take(30)) { chapter ->
-                ChapterRow(
-                    chapter = chapter,
-                    onClick = { onChapterClick(comic, chapter) }
-                )
-            }
+                        // Action Buttons
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        if (isFavorite) {
+                                            LibraryManager.removeFromLibrary(comic.id, comic.sourceName)
+                                        } else {
+                                            LibraryManager.addToLibrary(
+                                                comic.copy(sourceName = extensionId)
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isFavorite) Color(0xFF4CAF50) else Color.DarkGray
+                                    )
+                                ) {
+                                    Icon(
+                                        if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        null, modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (isFavorite) "Di Pustaka" else "Tambah Pustaka", fontSize = 13.sp)
+                                }
+                                // Mode WebView Button
+                                if (baseUrl.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val fullUrl = "${baseUrl.trimEnd('/')}/${comicId.trimStart('/')}"
+                                            onOpenWebView(fullUrl, comic.title)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        border = ButtonDefaults.outlinedButtonBorder.copy(
+                                            brush = androidx.compose.ui.graphics.SolidColor(Color(0xFF4CAF50))
+                                        )
+                                    ) {
+                                        Icon(Icons.Default.Language, null, modifier = Modifier.size(16.dp), tint = Color(0xFF4CAF50))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Mode Web", fontSize = 13.sp, color = Color(0xFF4CAF50))
+                                    }
+                                }
+                            }
+                        }
 
-            if (chapters.size > 30) {
-                item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = { /* TODO: Show all */ }) {
-                            Text("Lihat semua ${chapters.size} chapter", color = Color(0xFF4CAF50))
+                        // Description
+                        item {
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                Text(
+                                    comic.description,
+                                    fontSize = 13.sp,
+                                    color = Color.LightGray,
+                                    maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    lineHeight = 18.sp
+                                )
+                                TextButton(
+                                    onClick = { isDescriptionExpanded = !isDescriptionExpanded },
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text(
+                                        if (isDescriptionExpanded) "Lebih sedikit" else "Selengkapnya",
+                                        color = Color(0xFF4CAF50), fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        // Info Metadata
+                        if (comic.info.isNotEmpty()) {
+                            item {
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    comic.info.forEach { (key, value) ->
+                                        Row(modifier = Modifier.padding(bottom = 4.dp)) {
+                                            Text(
+                                                "$key: ",
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
+                                                color = Color.Gray,
+                                                modifier = Modifier.width(100.dp)
+                                            )
+                                            Text(
+                                                value,
+                                                fontSize = 12.sp,
+                                                color = Color.LightGray
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Genres
+                        if (comic.genres.isNotEmpty()) {
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .padding(horizontal = 16.dp)
+                                        .padding(bottom = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    comic.genres.take(5).forEach { genre ->
+                                        Surface(
+                                            color = Color.White.copy(alpha = 0.1f),
+                                            shape = RoundedCornerShape(4.dp)
+                                        ) {
+                                            Text(
+                                                genre, fontSize = 11.sp, color = Color.LightGray,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Chapter Header
+                        item {
+                            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${chapters.size} Chapter Tersedia",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = Color.White,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        // Chapters list
+                        items(chapters) { chapter ->
+                            ChapterRow(
+                                chapter = chapter,
+                                onClick = { onChapterClick(chapter) }
+                            )
                         }
                     }
                 }
@@ -274,27 +416,32 @@ private fun ChapterRow(chapter: ChapterItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 chapter.title,
-                fontSize = 13.sp,
-                color = if (chapter.isRead) Color.Gray else Color.White,
-                fontWeight = if (!chapter.isRead) FontWeight.SemiBold else FontWeight.Normal,
+                fontSize = 14.sp,
+                color = Color.White,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (chapter.scanlationGroup.isNotEmpty()) {
-                    Text(chapter.scanlationGroup, fontSize = 11.sp, color = Color.Gray)
-                    Text(" · ", fontSize = 11.sp, color = Color.Gray)
-                }
+            if (chapter.uploadedAt.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
                 Text(chapter.uploadedAt, fontSize = 11.sp, color = Color.Gray)
             }
         }
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = Color.Gray,
+            modifier = Modifier.size(18.dp)
+        )
     }
-    HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(horizontal = 16.dp))
+    HorizontalDivider(
+        color = Color.White.copy(alpha = 0.05f),
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }

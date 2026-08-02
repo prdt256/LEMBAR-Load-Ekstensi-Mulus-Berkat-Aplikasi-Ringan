@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.lembar.app.ui.browse.BrowseScreen
+import com.lembar.app.ui.browse.WebViewScreen
 import com.lembar.app.ui.detail.ComicDetailScreen
 import com.lembar.app.ui.library.LibraryScreen
 import com.lembar.app.ui.model.ComicItem
@@ -29,14 +30,19 @@ sealed class NavRoute {
     object Settings : NavRoute()
     object ExtensionRepo : NavRoute()
     object LanguageFilter : NavRoute()
-    data class ComicDetail(val comicId: String) : NavRoute()
-    data class ComicReader(val comicId: String, val chapterId: String) : NavRoute()
+    data class ComicDetail(val comicId: String, val extensionId: String = "") : NavRoute()
+    data class ComicReader(val comicId: String, val chapterId: String, val extensionId: String = "") : NavRoute()
     data class SourceDetails(val extensionId: String) : NavRoute()
+    data class WebViewBrowser(val url: String, val title: String) : NavRoute()
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        com.lembar.app.ui.model.ExtensionManager.init(applicationContext)
+        com.lembar.app.data.LibraryManager.init(applicationContext)
+        com.lembar.app.data.HistoryManager.init(applicationContext)
 
         setContent {
             val darkColorScheme = darkColorScheme(
@@ -102,20 +108,31 @@ fun AppHost() {
             is NavRoute.LanguageFilter -> LanguageFilterScreen(onBack = { navigateBack() })
             is NavRoute.ComicDetail -> ComicDetailScreen(
                 comicId = route.comicId,
+                extensionId = route.extensionId,
                 onBack = { navigateBack() },
-                onChapterClick = { _, chapter ->
-                    navigateTo(NavRoute.ComicReader(route.comicId, chapter.id))
+                onChapterClick = { chapter ->
+                    navigateTo(NavRoute.ComicReader(route.comicId, chapter.id, route.extensionId))
+                },
+                onOpenWebView = { url, title ->
+                    navigateTo(NavRoute.WebViewBrowser(url, title))
                 }
             )
             is NavRoute.ComicReader -> ComicReaderScreen(
                 comicId = route.comicId,
                 chapterId = route.chapterId,
+                extensionId = route.extensionId,
                 onBack = { navigateBack() }
             )
             is NavRoute.SourceDetails -> SourceDetailsScreen(
                 extensionId = route.extensionId,
                 onBack = { navigateBack() },
-                onComicClick = { comic: ComicItem -> navigateTo(NavRoute.ComicDetail(comic.id)) }
+                onComicClick = { comic: ComicItem -> navigateTo(NavRoute.ComicDetail(comic.id, comic.sourceName.ifBlank { route.extensionId })) },
+                onBrowseWebsite = { url, title -> navigateTo(NavRoute.WebViewBrowser(url, title)) }
+            )
+            is NavRoute.WebViewBrowser -> WebViewScreen(
+                url = route.url,
+                title = route.title,
+                onBack = { navigateBack() }
             )
             else -> {}
         }
@@ -127,7 +144,6 @@ fun AppHost() {
             NavRoute.Browse  -> 2
             else -> 0
         }
-
         Scaffold(
             bottomBar = {
                 NavigationBar(containerColor = Color.Black) {
@@ -168,16 +184,16 @@ fun AppHost() {
             Surface(modifier = Modifier.padding(paddingValues), color = Color.Black) {
                 when (currentRoute) {
                     NavRoute.Library -> LibraryScreen(
-                        onComicClick = { comic -> navigateTo(NavRoute.ComicDetail(comic.id)) },
+                        onComicClick = { comic -> navigateTo(NavRoute.ComicDetail(comic.id, comic.sourceName)) },
                         onSettingsClick = { navigateTo(NavRoute.Settings) }
                     )
                     NavRoute.Updates -> UpdatesScreen(
-                        onComicClick = { comicId -> navigateTo(NavRoute.ComicDetail(comicId)) },
-                        onChapterClick = { comicId, chapterId -> navigateTo(NavRoute.ComicReader(comicId, chapterId)) }
+                        onComicClick = { comicId, extId -> navigateTo(NavRoute.ComicDetail(comicId, extId)) },
+                        onChapterClick = { comicId, chapterId, extId -> navigateTo(NavRoute.ComicReader(comicId, chapterId, extId)) }
                     )
                     NavRoute.Browse -> BrowseScreen(
                         onExtensionClick = { ext -> navigateTo(NavRoute.SourceDetails(ext.id)) },
-                        onComicClick = { comic -> navigateTo(NavRoute.ComicDetail(comic.id)) },
+                        onComicClick = { comic -> navigateTo(NavRoute.ComicDetail(comic.id, comic.sourceName)) },
                         onExtensionRepoClick = { navigateTo(NavRoute.ExtensionRepo) },
                         onLanguageFilterClick = { navigateTo(NavRoute.LanguageFilter) }
                     )
